@@ -1,8 +1,6 @@
-import { MODULE_TYPES, MODULE_TYPE_ICONS, type ModuleType } from '../constants';
+import { MODULE_TYPES, type ModuleType } from '../constants';
 
 export interface TypeStyle {
-  /** Font Awesome class string. */
-  icon: string;
   /** Accent colour (left border, icon tile) — never used as a text colour. */
   color: string;
 }
@@ -23,11 +21,11 @@ const TYPE_COLORS: Record<ModuleType, string> = {
   deadlines: '#dc2626',
 };
 
-const CUSTOM_STYLE: TypeStyle = { icon: 'fa-solid fa-puzzle-piece', color: '#94a3b8' };
+const CUSTOM_STYLE: TypeStyle = { color: '#94a3b8' };
 
 const KNOWN = new Set<string>(MODULE_TYPES);
 
 export function getTypeStyle(moduleType: ModuleType | 'custom'): TypeStyle {
   if (moduleType === 'custom' || !KNOWN.has(moduleType)) return CUSTOM_STYLE;
-  return { icon: MODULE_TYPE_ICONS[moduleType], color: TYPE_COLORS[moduleType] };
+  return { color: TYPE_COLORS[moduleType] };
 }

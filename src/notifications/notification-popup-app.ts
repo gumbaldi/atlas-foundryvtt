@@ -4,7 +4,7 @@ import { safeImageUrl } from '../render/image-url';
 import { openImageLightbox } from '../render/lightbox';
 import { notificationAtlasTarget, openCampaignDashboard, openInAtlas } from '../links/open-in-atlas';
 import { formatDocumentTitle } from '../render/document-title';
-import { MODULE_TYPE_ICONS } from '../constants';
+import { moduleIconHtml } from '../modules/module-display';
 import { formatInWorldDate, formatRealDate, unreadSessionLogMessageIds } from '../diary/invitation-model';
 import { notificationStore } from './notification-store';
 import { KIND_ICONS, cascadeOffset, notificationTitle, popupBody, type PopupInvitation, type PopupLayout } from './notification-popup-model';
@@ -127,7 +127,7 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
     root.className = 'atlas-foundry atlas-foundry-notification-popup-content atlas-foundry-notification-popup-invitation';
     root.innerHTML = `
       <div class="atlas-foundry-diary-invite-main">
-        ${imageSrc ? '<img class="atlas-foundry-diary-invite-picture" data-action="zoom" alt="">' : `<span class="atlas-foundry-diary-invite-tile"><i class="${MODULE_TYPE_ICONS['session-logs']}"></i></span>`}
+        ${imageSrc ? '<img class="atlas-foundry-diary-invite-picture" data-action="zoom" alt="">' : `<span class="atlas-foundry-diary-invite-tile">${moduleIconHtml('session-logs')}</span>`}
         <div class="atlas-foundry-diary-invite-text">
           <strong class="atlas-foundry-notification-popup-title">${esc(title)}</strong>
           ${realDate ? `<span class="atlas-foundry-diary-invite-date">${esc(t('ATLASFOUNDRY.Diary.InviteRealDate', { date: realDate }))}</span>` : ''}
