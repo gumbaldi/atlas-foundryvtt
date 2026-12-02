@@ -1,13 +1,10 @@
 import { t } from '../i18n';
-import { MODULE_TYPE_ICONS } from '../constants';
+import { moduleIconHtml } from '../modules/module-display';
 import { linkVisibility } from '../links/link-visibility';
 import { SearchApp } from '../search/search-app';
 import { getDeadlineDocuments, setDeadlineDocuments } from '../settings';
 import { MAX_DEADLINE_REFS, type DeadlineRef } from './deadline-refs';
 import { addRef, removeRef } from './deadline-docs-state';
-
-/** 'custom' isn't in MODULE_TYPE_ICONS. */
-const CUSTOM_MODULE_ICON = 'fa-solid fa-puzzle-piece';
 
 interface Row {
   ref: DeadlineRef;
@@ -81,13 +78,12 @@ class DeadlineDocsApp extends foundry.applications.api.ApplicationV2 {
 
   private renderRow(row: Row, index: number): string {
     const esc = foundry.utils.escapeHTML;
-    const icon = (MODULE_TYPE_ICONS as Record<string, string | undefined>)[row.ref.moduleType] ?? CUSTOM_MODULE_ICON;
     const unresolved = row.title === undefined;
     const label = unresolved ? `${row.ref.moduleType} ${row.ref.documentId}` : row.title!;
     return `
       <div class="atlas-foundry-link-row${unresolved ? ' atlas-foundry-link-row-broken' : ''}" data-index="${index}">
         <div class="atlas-foundry-link-row-main">
-          <strong><i class="${icon}"></i> ${esc(label)}</strong>
+          <strong>${moduleIconHtml(row.ref.moduleType)} ${esc(label)}</strong>
           ${unresolved ? `<span class="atlas-foundry-badge atlas-foundry-badge-restricted">${esc(t('ATLASFOUNDRY.Deadlines.ManageUnknown'))}</span>` : ''}
         </div>
         <div class="atlas-foundry-link-row-actions">

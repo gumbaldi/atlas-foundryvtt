@@ -17,6 +17,10 @@ per user, with that user's own Atlas rights.
   links. Quests and links fold away together with one button (`Ctrl+Shift+Q`); collapsed, one pill shows
   an icon and the item count for each panel that has entries. The whole HUD can be switched off with the
   "Show Atlas HUD" tool in the Atlas toolbar group.
+- **Module names and icons**: wherever Foundry shows an Atlas module, it uses the name and icon from the
+  campaign's Atlas settings, and the search filter lists only the modules active in the campaign. Installing
+  the Foundry module "Game-icons.net" is recommended so campaign game icons show up; without it the Atlas
+  default icon is shown.
 - **Session logs**: wherever a session log title appears (search, viewer, links, notifications) it starts
   with the session number: `#12 - Title`.
 - **Context links**: attach Atlas documents to scenes, actors, tokens, journal entries, items and

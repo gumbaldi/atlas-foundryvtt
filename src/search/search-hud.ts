@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { moduleIconElement, moduleName } from '../modules/module-display';
 import { authManager } from '../auth/auth-manager';
 import { getRightHud, removeRightHudIfEmpty } from '../hud-right';
 import { getTypeStyle } from './type-style';
@@ -20,10 +21,6 @@ function removeSearch(): void {
   controller = null;
   document.getElementById(SEARCH_ID)?.remove();
   removeRightHudIfEmpty();
-}
-
-function typeLabel(moduleType: string, customLabel?: string | null): string {
-  return moduleType === 'custom' ? (customLabel ?? t('ATLASFOUNDRY.Search.CustomModule')) : t(`ATLASFOUNDRY.ModuleTypes.${moduleType}`);
 }
 
 function renderHits(list: HTMLElement, state: SearchControllerState, onPick: () => void): void {
@@ -54,7 +51,7 @@ function renderHits(list: HTMLElement, state: SearchControllerState, onPick: () 
     row.type = 'button';
     row.className = 'atlas-foundry-search-hud-hit';
     row.style.setProperty('--atlas-type-color', style.color);
-    row.title = typeLabel(hit.moduleType, hit.customModuleLabel);
+    row.title = moduleName(hit.moduleType, { customModuleId: hit.customModuleId, customLabel: hit.customModuleLabel });
 
     // Title image first (a tile in the type colour until it loads, or when the hit has none), then the module icon, then the title.
     const thumb = document.createElement('span');
@@ -69,8 +66,7 @@ function renderHits(list: HTMLElement, state: SearchControllerState, onPick: () 
       img.src = src;
       thumb.appendChild(img);
     }
-    const icon = document.createElement('i');
-    icon.className = style.icon;
+    const icon = moduleIconElement(hit.moduleType, hit.customModuleId);
     const name = document.createElement('span');
     name.className = 'atlas-foundry-search-hud-name';
     name.textContent = formatDocumentTitle(hit.moduleType, hit.name, hit.sessionNumber);

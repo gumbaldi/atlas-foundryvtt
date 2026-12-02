@@ -9,6 +9,7 @@ import { closeAllLinkManagers } from './links/link-manager-app';
 import { clearRecentSearches } from './search/recent-searches';
 import { clearDiaryInvitation } from './diary/diary-invitation';
 import { closeAllNotificationPopups } from './notifications/notification-popups';
+import { clearModuleSettings } from './modules/module-settings-store';
 
 /**
  * Runs on `atlas-foundry.sessionReset` (sign-in, sign-out, revoked token,
@@ -28,4 +29,5 @@ export function resetSessionData(): void {
   clearDiaryInvitation();
   // The typed search texts may reveal what a previous user looked for on a shared browser.
   void clearRecentSearches();
+  clearModuleSettings();
 }

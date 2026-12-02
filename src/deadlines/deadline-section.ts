@@ -5,15 +5,22 @@ import { reportHudSection } from '../hud-panels';
 import { openInAtlas } from '../links/open-in-atlas';
 import { safeImageUrl } from '../render/image-url';
 import { getTypeStyle } from '../search/type-style';
+import { moduleIconElement, moduleName } from '../modules/module-display';
+import { refreshModuleSettingsIfStale } from '../modules/module-settings-store';
 import { getBaseUrl, getDeadlineDocuments, getShowHud, getShowHudPanels } from '../settings';
 import type { ModuleType } from '../constants';
 import { fetchDeadlineOverview, refreshDeadlineOverview } from './deadlines-api';
 import { openDeadlineDocsManager } from './deadline-docs-app';
 import { ensureAtlasGroup } from '../controls';
 import { buildDeadlineGroups, countDeadlines, type DeadlineGroup, type DeadlineRow } from './deadline-overview';
+import { isDeadlineRelevantChange } from './deadline-refs';
+import { debounce } from '../socket/debounce';
+import type { DocumentChange } from '../atlas-types';
 
 const SECTION_ID = 'atlas-foundry-deadline-section';
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
+/** A bulk change (e.g. an import) arrives as many events; one refresh after the burst is enough. */
+const RELOAD_DEBOUNCE_MS = 1000;
 
 let groups: DeadlineGroup[] = [];
 let loaded = false;
@@ -21,6 +28,7 @@ let loaded = false;
 // load in a burst — only the most recent one may write the result.
 let loadToken = 0;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+const reloadSoon = debounce(() => void load(true), RELOAD_DEBOUNCE_MS);
 
 function removeSection(): void {
   document.getElementById(SECTION_ID)?.remove();
@@ -43,14 +51,12 @@ function syncPolling(): void {
 }
 
 /** A tile in the type colour; the title image covers it once loaded and is dropped when it fails. */
-function buildThumb(moduleType: string, imageUrl: string | undefined): HTMLElement {
+function buildThumb(moduleType: string, imageUrl: string | undefined, customModuleId?: string): HTMLElement {
   const thumb = document.createElement('span');
   thumb.className = 'atlas-foundry-deadline-thumb';
   const style = getTypeStyle(moduleType as ModuleType | 'custom');
   thumb.style.setProperty('--atlas-type-color', style.color);
-  const icon = document.createElement('i');
-  icon.className = style.icon;
-  thumb.appendChild(icon);
+  thumb.appendChild(moduleIconElement(moduleType, customModuleId));
 
   const src = safeImageUrl(imageUrl, getBaseUrl());
   if (src) {
@@ -75,7 +81,7 @@ function buildDocumentButton(group: DeadlineGroup): HTMLElement {
   const title = document.createElement('span');
   title.className = 'atlas-foundry-deadline-doc-title';
   title.textContent = doc.title;
-  button.append(buildThumb(doc.moduleType, doc.imageUrl), title);
+  button.append(buildThumb(doc.moduleType, doc.imageUrl, doc.customModuleId), title);
 
   button.addEventListener('click', () => void openInAtlas({ moduleType: doc.moduleType, documentId: doc.id, customModuleId: doc.customModuleId, tab: 'deadlines' }));
   return button;
@@ -106,11 +112,9 @@ function buildRow(row: DeadlineRow): HTMLElement {
 function buildHeading(): HTMLElement {
   const heading = document.createElement('div');
   heading.className = 'atlas-foundry-hud-heading';
-  const icon = document.createElement('i');
-  icon.className = 'fa-solid fa-hourglass-half';
   const label = document.createElement('span');
-  label.textContent = t('ATLASFOUNDRY.Deadlines.Heading');
-  heading.append(icon, label);
+  label.textContent = moduleName('deadlines');
+  heading.append(moduleIconElement('deadlines'), label);
   if (game.user.isGM) {
     const edit = document.createElement('button');
     edit.type = 'button';
@@ -160,6 +164,7 @@ export function renderDeadlineSection(): void {
 }
 
 function clearSection(): void {
+  reloadSoon.cancel();
   loadToken++;
   groups = [];
   loaded = false;
@@ -173,6 +178,7 @@ async function load(bypassCache: boolean): Promise<void> {
     clearSection();
     return;
   }
+  void refreshModuleSettingsIfStale();
   const token = ++loadToken;
   try {
     const refs = getDeadlineDocuments();
@@ -195,8 +201,8 @@ export function clearDeadlineSection(): void {
 
 /**
  * Hook wiring (call from `init`; no setting is read here): the refresh
- * triggers. The `socketEvent` hook is best-effort — the 5-minute poll is the
- * real update path while expanded.
+ * triggers. Document changes from the socket refresh the section within about a
+ * second; the 5-minute poll stays as the fallback while expanded.
  */
 export function registerDeadlineSection(): void {
   Hooks.on('atlas-foundry.authChanged', (payload: { state: string }) => {
@@ -204,10 +210,10 @@ export function registerDeadlineSection(): void {
     else clearSection();
   });
   Hooks.on('atlas-foundry.sessionReset', clearSection);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', renderDeadlineSection);
   Hooks.on('atlas-foundry.deadlineDocumentsChanged', () => void load(true));
-  Hooks.on('atlas-foundry.socketEvent', (_event: string, payload: unknown) => {
-    const moduleType = (payload as { documentModuleType?: string } | null)?.documentModuleType;
-    if (moduleType === 'deadlines') void load(true);
+  Hooks.on('atlas-foundry.documentChanged', (change: DocumentChange) => {
+    if (isDeadlineRelevantChange(change, getDeadlineDocuments())) reloadSoon.call();
   });
   const onVisibilityChanged = (): void => {
     renderDeadlineSection();

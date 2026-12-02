@@ -132,6 +132,20 @@ describe('main.ts start-up', () => {
     }
   });
 
+  it('registers the module settings store in init', async () => {
+    const registerModuleSettings = vi.fn();
+    vi.doMock('./modules/module-settings-store', () => ({ registerModuleSettings }));
+    try {
+      await import('./main');
+      expect(registerModuleSettings).not.toHaveBeenCalled();
+      harness.fire('init');
+
+      expect(registerModuleSettings).toHaveBeenCalledOnce();
+    } finally {
+      vi.doUnmock('./modules/module-settings-store');
+    }
+  });
+
   it('offers only the connect tool in the Atlas control group while signed out', async () => {
     await import('./main');
     harness.fire('init');

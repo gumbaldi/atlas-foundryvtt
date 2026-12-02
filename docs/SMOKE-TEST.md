@@ -245,6 +245,23 @@ D8. Security: a player never sees a deadline whose document they cannot read in 
     is again when entering the world.
 49. Against a backend without the diary route nothing opens and nothing is logged as an error.
 
+## Campaign module names and icons
+
+50. In Atlas rename the quests module and pick a game icon for characters, then reload Foundry → the HUD
+    quest panel title, the search filter, the search cards, the preview badge and the link chips show the
+    new name and icon.
+51. A module deactivated in the campaign is missing from the search filter, and a search with "all types"
+    still finds the documents of the other modules.
+52. With `game-icons-net` disabled in the world, the characters icon falls back to the Atlas default icon
+    without an empty box.
+53. A document of a custom module shows the custom module's name and icon in search and in the deadline
+    panel; a link to one shows "Custom module" with the puzzle icon (expected: the link flags store no
+    custom-module id).
+54. Against an older backend that sends none of the new fields, all screens look as before, except that
+    icons are now the Atlas default icon set.
+55. The one rule still holds: nothing the player may not read appears in any name or icon (names and icons
+    are campaign settings, not document content).
+
 ---
 
 ## Sign-off

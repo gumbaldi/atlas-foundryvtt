@@ -1,12 +1,9 @@
 import { formatDocumentTitle } from '../render/document-title';
 import { t } from '../i18n';
-import { MODULE_TYPE_ICONS } from '../constants';
+import { moduleIconHtml } from '../modules/module-display';
 import { linkVisibility, toRefs } from './link-visibility';
 import { openLink } from './link-actions';
 import type { AtlasLink } from './link-store';
-
-/** 'custom' isn't in MODULE_TYPE_ICONS. */
-const CUSTOM_MODULE_ICON = 'fa-solid fa-puzzle-piece';
 
 let activePopover: HTMLElement | null = null;
 let activeCloseHandler: ((event: MouseEvent) => void) | null = null;
@@ -69,11 +66,11 @@ export async function openLinksPopover(links: AtlasLink[], anchor: HTMLElement):
 
   panel.innerHTML = visibleLinks
     .map((link) => {
-      const icon = link.moduleType === 'custom' ? CUSTOM_MODULE_ICON : ((MODULE_TYPE_ICONS as Record<string, string | undefined>)[link.moduleType] ?? CUSTOM_MODULE_ICON);
+      const iconHtml = moduleIconHtml(link.moduleType);
       const label = link.label ?? result.nameFor(link) ?? formatDocumentTitle(link.moduleType, link.nameSnapshot);
       return `
         <button type="button" class="atlas-foundry-links-popover-item" data-link-id="${foundry.utils.escapeHTML(link.id)}">
-          <i class="${icon}"></i> <span>${foundry.utils.escapeHTML(label)}</span>
+          ${iconHtml} <span>${foundry.utils.escapeHTML(label)}</span>
         </button>
       `;
     })

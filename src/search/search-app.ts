@@ -1,7 +1,9 @@
 import { t } from '../i18n';
-import { MODULE_TYPES, type ModuleType } from '../constants';
+import type { ModuleType } from '../constants';
 import { safeImageUrl } from '../render/image-url';
 import { getTypeStyle } from './type-style';
+import { activeTypes, moduleIconHtml, moduleName } from '../modules/module-display';
+import { reconcileSelectedTypes } from '../modules/module-settings';
 import { formatDocumentTitle } from '../render/document-title';
 import { highlightTerms } from './highlight';
 import { authManager } from '../auth/auth-manager';
@@ -67,6 +69,7 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
   private cancelFocus: (() => void) | null = null;
   private rootElement: HTMLElement | null = null;
   private closeFilterMenu: (() => void) | null = null;
+  private unwireModuleSettings: (() => void) | null = null;
   private syncFilterUi: (() => void) | null = null;
   private initial: OpenSearchOptions | null;
   /** Hit to select once the next search has delivered results. */
@@ -102,10 +105,7 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
                   <button type="button" data-filter-all>${foundry.utils.escapeHTML(t('ATLASFOUNDRY.Search.FilterAll'))}</button>
                   <button type="button" data-filter-none>${foundry.utils.escapeHTML(t('ATLASFOUNDRY.Search.FilterNone'))}</button>
                 </div>
-                ${MODULE_TYPES.map(
-                  (type) =>
-                    `<label class="atlas-foundry-filter-option"><input type="checkbox" data-type="${type}"> ${foundry.utils.escapeHTML(t(`ATLASFOUNDRY.ModuleTypes.${type}`))}</label>`,
-                ).join('')}
+                ${this.renderFilterOptions()}
               </div>
             </div>
             <label class="atlas-foundry-toggle">
@@ -170,6 +170,8 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
     if (activeSearchApp === this) activeSearchApp = null;
     this.closeFilterMenu?.();
     this.closeFilterMenu = null;
+    this.unwireModuleSettings?.();
+    this.unwireModuleSettings = null;
     if (this.resolvePick) {
       const resolve = this.resolvePick;
       this.resolvePick = null;
@@ -223,16 +225,17 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
   /** Popover with one checkbox per document kind; an empty selection means "all types". */
   private wireFilterMenu(content: HTMLElement, onChange: () => void): void {
     this.closeFilterMenu?.();
+    this.unwireModuleSettings?.();
+    this.unwireModuleSettings = null;
     const button = content.querySelector<HTMLButtonElement>('[data-filter-button]');
     const menu = content.querySelector<HTMLElement>('[data-filter-menu]');
     const wrapper = content.querySelector<HTMLElement>('[data-filter]');
     if (!button || !menu || !wrapper) return;
-    const boxes = [...menu.querySelectorAll<HTMLInputElement>('input[data-type]')];
 
     const refresh = (): void => {
       const n = this.selectedTypes.size;
-      button.textContent = n === 0 || n === MODULE_TYPES.length ? t('ATLASFOUNDRY.Search.AllTypes') : t('ATLASFOUNDRY.Search.Types', { count: n });
-      for (const box of boxes) box.checked = this.selectedTypes.has(box.dataset.type as ModuleType);
+      button.textContent = n === 0 || n === activeTypes().length ? t('ATLASFOUNDRY.Search.AllTypes') : t('ATLASFOUNDRY.Search.Types', { count: n });
+      for (const box of menu.querySelectorAll<HTMLInputElement>('input[data-type]')) box.checked = this.selectedTypes.has(box.dataset.type as ModuleType);
     };
 
     const onPointerDown = (event: Event): void => {
@@ -261,17 +264,18 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
     this.syncFilterUi = refresh;
 
     button.addEventListener('click', () => (menu.hidden ? open() : close()));
-    for (const box of boxes) {
-      box.addEventListener('change', () => {
-        const type = box.dataset.type as ModuleType;
-        if (box.checked) this.selectedTypes.add(type);
-        else this.selectedTypes.delete(type);
-        refresh();
-        onChange();
-      });
-    }
+    // Delegated, so the option boxes can be rebuilt when the campaign's module settings change.
+    menu.addEventListener('change', (event) => {
+      const box = event.target as HTMLInputElement;
+      if (!box.dataset?.type) return;
+      const type = box.dataset.type as ModuleType;
+      if (box.checked) this.selectedTypes.add(type);
+      else this.selectedTypes.delete(type);
+      refresh();
+      onChange();
+    });
     menu.querySelector('[data-filter-all]')?.addEventListener('click', () => {
-      MODULE_TYPES.forEach((type) => this.selectedTypes.add(type));
+      activeTypes().forEach((type) => this.selectedTypes.add(type));
       refresh();
       onChange();
     });
@@ -281,11 +285,37 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
       onChange();
     });
     refresh();
+
+    // The campaign's module settings can arrive or change while the window is open:
+    // rebuild only the options, keep the still-active part of the selection.
+    const onSettingsChanged = (): void => {
+      for (const label of menu.querySelectorAll('.atlas-foundry-filter-option')) label.remove();
+      menu.insertAdjacentHTML('beforeend', this.renderFilterOptions());
+      const before = this.selectedTypes.size;
+      const reconciled = reconcileSelectedTypes(this.selectedTypes, activeTypes());
+      this.selectedTypes.clear();
+      reconciled.forEach((type) => this.selectedTypes.add(type));
+      refresh();
+      if (this.selectedTypes.size !== before) onChange();
+    };
+    Hooks.on('atlas-foundry.moduleSettingsChanged', onSettingsChanged);
+    this.unwireModuleSettings = () => Hooks.off('atlas-foundry.moduleSettingsChanged', onSettingsChanged);
+  }
+
+  private renderFilterOptions(): string {
+    return activeTypes()
+      .map(
+        (type) =>
+          `<label class="atlas-foundry-filter-option"><input type="checkbox" data-type="${type}"> ${moduleIconHtml(type)} ${foundry.utils.escapeHTML(moduleName(type))}</label>`,
+      )
+      .join('');
   }
 
   private searchFilters(): { types: ModuleType[]; nameOnly: boolean } {
-    // Every type selected is the same as no restriction; keep the request small.
-    const types = this.selectedTypes.size === MODULE_TYPES.length ? [] : [...this.selectedTypes];
+    const active = activeTypes();
+    const selected = reconcileSelectedTypes(this.selectedTypes, active);
+    // Every active type selected is the same as no restriction; keep the request small.
+    const types = selected.size === active.length ? [] : [...selected];
     return { types, nameOnly: this.nameOnly };
   }
 
@@ -457,17 +487,17 @@ export class SearchApp extends foundry.applications.api.ApplicationV2 {
 
     const style = getTypeStyle(item.moduleType);
     card.style.setProperty('--atlas-type-color', style.color);
-    const typeLabel =
-      item.moduleType === 'custom' ? (item.customModuleLabel ?? t('ATLASFOUNDRY.Search.CustomModule')) : t(`ATLASFOUNDRY.ModuleTypes.${item.moduleType}`);
+    const typeLabel = moduleName(item.moduleType, { customModuleId: item.customModuleId, customLabel: item.customModuleLabel });
+    const iconHtml = moduleIconHtml(item.moduleType, item.customModuleId);
     // entryPlainText is plain text, not HTML (see search.service.ts's extractSnippet);
     // highlightTerms escapes it before marking, so it is safe for innerHTML.
     const snippet = item.entryPlainText ? highlightTerms(item.entryPlainText, query) : '';
 
     card.innerHTML = `
-      <span class="atlas-foundry-search-card-thumb" data-thumb><i class="${style.icon}"></i></span>
+      <span class="atlas-foundry-search-card-thumb" data-thumb>${iconHtml}</span>
       <div class="atlas-foundry-search-card-main">
         <strong>${foundry.utils.escapeHTML(formatDocumentTitle(item.moduleType, item.name, item.sessionNumber))}${item.postTitle ? ` — ${foundry.utils.escapeHTML(item.postTitle)}` : ''}</strong>
-        <span class="atlas-foundry-search-card-type"><i class="${style.icon}"></i> ${foundry.utils.escapeHTML(typeLabel)}</span>
+        <span class="atlas-foundry-search-card-type">${iconHtml} ${foundry.utils.escapeHTML(typeLabel)}</span>
         ${snippet ? `<p class="atlas-foundry-search-card-snippet">${snippet}</p>` : ''}
         ${item.tags.length ? `<div class="atlas-foundry-search-card-badges">${item.tags.map((tag) => `<span class="atlas-foundry-tag">${foundry.utils.escapeHTML(tag)}</span>`).join('')}</div>` : ''}
       </div>

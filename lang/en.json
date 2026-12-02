@@ -183,7 +183,6 @@
       "AllInAtlas": "All quests in Atlas"
     },
     "Deadlines": {
-      "Heading": "Deadlines",
       "OpenDeadlineTab": "Show all deadlines of this document in Atlas",
       "ManageTitle": "Deadline documents",
       "ManageHint": "Players see the running deadlines of these documents in addition to those of their own characters. The list itself is visible to all players; which deadlines they actually get is still decided by Atlas permissions.",

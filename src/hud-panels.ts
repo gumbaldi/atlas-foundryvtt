@@ -2,14 +2,16 @@ import { ensureAtlasGroup } from './controls';
 import { authManager } from './auth/auth-manager';
 import { t } from './i18n';
 import { getRightHud, removeRightHudIfEmpty } from './hud-right';
+import { moduleIconElement } from './modules/module-display';
 import { getShowHud, getShowHudPanels, setShowHud, setShowHudPanels } from './settings';
 
 /**
  * One shared expand/collapse switch for the quest, deadline and document panels of the
  * right HUD column. Each panel reports how many entries it has; the toggle at the
- * bottom of the column exists while at least one entry exists, as a chevron
- * when expanded and, when collapsed, as one pill with an icon and the count for
- * each panel that has entries. The panels draw themselves only while expanded.
+ * top of the column exists while at least one entry exists, as a chevron up
+ * when expanded and, when collapsed, as one pill that starts with a chevron down
+ * and then shows an icon and the count for each panel that has entries. The panels
+ * draw themselves only while expanded.
  * A separate master switch hides the whole column.
  */
 
@@ -18,10 +20,17 @@ export const HUD_TOGGLE_ID = 'atlas-foundry-hud-toggle';
 const counts = new Map<string, number>();
 
 /** Collapsed pill content, in the order the panels appear in the column. */
-const SECTION_ICONS: Array<[name: string, icon: string]> = [
-  ['quests', 'fa-solid fa-scroll'],
-  ['deadlines', 'fa-solid fa-hourglass-half'],
-  ['links', 'fa-solid fa-link'],
+const SECTION_ICONS: Array<[name: string, icon: () => HTMLElement]> = [
+  ['quests', () => moduleIconElement('quests')],
+  ['deadlines', () => moduleIconElement('deadlines')],
+  [
+    'links',
+    () => {
+      const i = document.createElement('i');
+      i.className = 'fa-solid fa-link';
+      return i;
+    },
+  ],
 ];
 
 /** Entry count of a panel (0 = nothing to show). Re-renders the toggle. */
@@ -74,14 +83,15 @@ export function renderHudToggle(): void {
     icon.className = 'fa-solid fa-chevron-up';
     button.replaceChildren(icon);
   } else {
-    button.replaceChildren();
-    for (const [name, iconClass] of SECTION_ICONS) {
+    const chevron = document.createElement('i');
+    chevron.className = 'fa-solid fa-chevron-down';
+    button.replaceChildren(chevron);
+    for (const [name, buildIcon] of SECTION_ICONS) {
       const count = counts.get(name);
       if (!count) continue;
       const part = document.createElement('span');
       part.className = 'atlas-foundry-hud-toggle-part';
-      const partIcon = document.createElement('i');
-      partIcon.className = iconClass;
+      const partIcon = buildIcon();
       const number = document.createElement('span');
       number.textContent = String(count);
       part.append(partIcon, number);
@@ -130,5 +140,6 @@ export function registerHudPanels(): void {
     void ui.controls?.render();
   });
   Hooks.on('atlas-foundry.authChanged', renderHudToggle);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', renderHudToggle);
   Hooks.on('renderSidebar', renderHudToggle);
 }

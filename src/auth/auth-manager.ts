@@ -14,6 +14,10 @@ export interface FoundryMe {
   /** Alias of the campaign; `null`/missing when it has none. */
   campaignSlug?: string | null;
   role: string;
+  // Campaign module settings; validated by the module settings store, hence `unknown`.
+  enabledModuleTypes?: string[];
+  modules?: unknown;
+  customModules?: unknown;
 }
 
 interface CachedJwt {

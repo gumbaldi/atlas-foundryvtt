@@ -7,20 +7,25 @@ import { openInAtlas } from '../links/open-in-atlas';
 import { getShowHud, getShowHudPanels } from '../settings';
 import { fetchQuests, refreshQuests } from './quests-api';
 import { countTrackedQuests, selectTrackedQuests } from './quest-selection';
-import type { AtlasQuest } from '../atlas-types';
+import type { AtlasQuest, DocumentChange } from '../atlas-types';
+import { debounce } from '../socket/debounce';
+import { moduleName } from '../modules/module-display';
+import { refreshModuleSettingsIfStale } from '../modules/module-settings-store';
 
 export { selectTrackedQuests };
 
 const TRACKER_ID = 'atlas-foundry-quest-tracker';
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
+/** A bulk change (e.g. an import) arrives as many events; one refresh after the burst is enough. */
+const RELOAD_DEBOUNCE_MS = 1000;
 
 let quests: AtlasQuest[] = [];
-let moduleLabel: { de: string; en: string } | undefined;
 let loaded = false;
 // Re-entrancy guard: auth, socket, poll and toggle can all trigger a load in a
 // burst — only the most recent one may write the result.
 let loadToken = 0;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+const reloadSoon = debounce(() => void load(true), RELOAD_DEBOUNCE_MS);
 
 function removeTracker(): void {
   document.getElementById(TRACKER_ID)?.remove();
@@ -69,15 +74,14 @@ function openQuestList(): void {
   if (campaignId) window.open(atlasQuestsUrl(campaignId), '_blank');
 }
 
-/** The module's name as the campaign set it, in the Foundry language (the shared default name when the backend sends none); opens the quest overview in Atlas. */
+/** The module's name as the campaign set it, in the Foundry language (the built-in name when none is set); opens the quest overview in Atlas. */
 function buildTitle(): HTMLElement {
   const title = document.createElement('button');
   title.type = 'button';
   title.className = 'atlas-foundry-hud-heading atlas-foundry-hud-heading-link';
   title.title = t('ATLASFOUNDRY.Quests.AllInAtlas');
-  const lang = game.i18n.lang === 'de' ? 'de' : 'en';
   const label = document.createElement('span');
-  label.textContent = moduleLabel?.[lang] ?? t('ATLASFOUNDRY.ModuleTypes.quests');
+  label.textContent = moduleName('quests');
   const icon = document.createElement('i');
   icon.className = 'fa-solid fa-arrow-up-right-from-square';
   title.append(label, icon);
@@ -126,9 +130,9 @@ export function renderQuestTracker(): void {
 }
 
 function clearTracker(): void {
+  reloadSoon.cancel();
   loadToken++;
   quests = [];
-  moduleLabel = undefined;
   loaded = false;
   stopPolling();
   removeTracker();
@@ -140,12 +144,12 @@ async function load(bypassCache: boolean): Promise<void> {
     clearTracker();
     return;
   }
+  void refreshModuleSettingsIfStale();
   const token = ++loadToken;
   try {
     const response = bypassCache ? await refreshQuests({ status: 'open' }) : await fetchQuests({ status: 'open' });
     if (token !== loadToken) return; // superseded or cleared while loading
     quests = response.quests;
-    moduleLabel = response.moduleLabel;
     loaded = true;
   } catch {
     // Keep what is shown; the next trigger (socket event, poll) tries again.
@@ -162,9 +166,8 @@ export function clearQuestTracker(): void {
 
 /**
  * Hook wiring (call from `init`; no setting is read here): the refresh
- * triggers. The `socketEvent` hook is best-effort — no backend event carries
- * `documentModuleType` for quests yet — so the 5-minute poll is the real update
- * path while expanded.
+ * triggers. Quest changes arrive as `document:changed` and refresh the tracker
+ * within about a second; the 5-minute poll stays as the fallback while expanded.
  */
 export function registerQuestTracker(): void {
   Hooks.on('atlas-foundry.authChanged', (payload: { state: string }) => {
@@ -172,9 +175,9 @@ export function registerQuestTracker(): void {
     else clearTracker();
   });
   Hooks.on('atlas-foundry.sessionReset', clearTracker);
-  Hooks.on('atlas-foundry.socketEvent', (_event: string, payload: unknown) => {
-    const moduleType = (payload as { documentModuleType?: string } | null)?.documentModuleType;
-    if (moduleType === 'quests') void load(true);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', renderQuestTracker);
+  Hooks.on('atlas-foundry.documentChanged', (change: DocumentChange) => {
+    if (change.moduleType === 'quests') reloadSoon.call();
   });
   const onVisibilityChanged = (): void => {
     renderQuestTracker();
