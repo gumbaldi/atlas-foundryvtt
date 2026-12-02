@@ -1,6 +1,7 @@
 import { formatDocumentTitle } from '../render/document-title';
 import { t } from '../i18n';
-import { MODULE_TYPE_ICONS, type ModuleType } from '../constants';
+import type { ModuleType } from '../constants';
+import { moduleIconElement } from '../modules/module-display';
 import { authManager } from '../auth/auth-manager';
 import { getDocument } from '../api/documents';
 import { safeImageUrl } from '../render/image-url';
@@ -14,8 +15,6 @@ import { openLinksPopover } from './link-popover';
 import { partitionChips, resolveLinkThumbnails } from './link-thumbnails';
 
 const BAR_ID = 'atlas-foundry-scene-links-bar';
-/** 'custom' isn't in MODULE_TYPE_ICONS. */
-const CUSTOM_MODULE_ICON = 'fa-solid fa-puzzle-piece';
 
 // Re-entrancy guard: canvasReady/updateScene/authChanged can all fire in a
 // tight burst (e.g. scene switch while the socket reconnects) — only the
@@ -33,10 +32,6 @@ function clearBar(): void {
   reportHudSection('links', 0);
 }
 
-function iconFor(moduleType: string): string {
-  return moduleType === 'custom' ? CUSTOM_MODULE_ICON : ((MODULE_TYPE_ICONS as Record<string, string | undefined>)[moduleType] ?? CUSTOM_MODULE_ICON);
-}
-
 type ChipState = 'visible' | 'broken' | 'unknown';
 
 interface BuiltChip {
@@ -46,9 +41,7 @@ interface BuiltChip {
 }
 
 function setThumbIcon(thumb: HTMLElement, moduleType: string): void {
-  const icon = document.createElement('i');
-  icon.className = iconFor(moduleType);
-  thumb.replaceChildren(icon);
+  thumb.replaceChildren(moduleIconElement(moduleType));
 }
 
 /**
@@ -227,6 +220,7 @@ export function registerSceneLinksBar(): void {
   });
   Hooks.on('atlas-foundry.authChanged', scheduleRender);
   Hooks.on('atlas-foundry.showHudPanelsChanged', scheduleRender);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', () => renderSceneLinksBarNow());
   // Foundry may rebuild the sidebar (and the column inside it): draw the links again if the bar got lost.
   Hooks.on('renderSidebar', () => {
     if (!document.getElementById(BAR_ID)?.isConnected) scheduleRender();

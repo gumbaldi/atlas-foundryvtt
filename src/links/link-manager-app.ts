@@ -1,13 +1,10 @@
 import { formatDocumentTitle } from '../render/document-title';
 import { t } from '../i18n';
-import { MODULE_TYPE_ICONS } from '../constants';
+import { moduleIconHtml, moduleName } from '../modules/module-display';
 import { openInAtlas } from './open-in-atlas';
 import { SearchApp } from '../search/search-app';
 import { addLink, getLinks, removeLink, updateLinkLabel, type AtlasLink, type FlagCapableDocument } from './link-store';
 import { linkVisibility, toLinkRowState, toRefs, type LinkRowState } from './link-visibility';
-
-/** 'custom' isn't in MODULE_TYPE_ICONS. */
-const CUSTOM_MODULE_ICON = 'fa-solid fa-puzzle-piece';
 
 export interface LinkManagerTarget {
   doc: FlagCapableDocument;
@@ -91,16 +88,14 @@ export class LinkManagerApp extends foundry.applications.api.ApplicationV2 {
   }
 
   private renderRow(row: RowState): string {
-    const icon = row.link.moduleType === 'custom' ? CUSTOM_MODULE_ICON : (MODULE_TYPE_ICONS as Record<string, string | undefined>)[row.link.moduleType] ?? CUSTOM_MODULE_ICON;
+    const iconHtml = moduleIconHtml(row.link.moduleType);
     const displayName = row.currentName ?? formatDocumentTitle(row.link.moduleType, row.link.nameSnapshot);
-    const typeLabel =
-      row.link.moduleType === 'custom' ? t('ATLASFOUNDRY.Search.CustomModule') : (t(`ATLASFOUNDRY.ModuleTypes.${row.link.moduleType}`) || row.link.moduleType);
 
     return `
       <div class="atlas-foundry-link-row${row.state === 'broken' ? ' atlas-foundry-link-row-broken' : ''}" data-link-id="${foundry.utils.escapeHTML(row.link.id)}">
         <div class="atlas-foundry-link-row-main">
-          <strong><i class="${icon}"></i> ${foundry.utils.escapeHTML(displayName)}</strong>
-          <span class="atlas-foundry-link-row-type">${foundry.utils.escapeHTML(typeLabel)}</span>
+          <strong>${iconHtml} ${foundry.utils.escapeHTML(displayName)}</strong>
+          <span class="atlas-foundry-link-row-type">${foundry.utils.escapeHTML(moduleName(row.link.moduleType))}</span>
           ${row.state === 'broken' ? `<span class="atlas-foundry-badge atlas-foundry-badge-restricted">${foundry.utils.escapeHTML(t('ATLASFOUNDRY.Links.Broken'))}</span>` : ''}
           ${row.state === 'unknown' ? `<span class="atlas-foundry-badge">${foundry.utils.escapeHTML(t('ATLASFOUNDRY.Links.Unknown'))}</span>` : ''}
           <input
