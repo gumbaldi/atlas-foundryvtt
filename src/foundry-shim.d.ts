@@ -99,6 +99,7 @@ declare global {
     keybindings: GameKeybindings;
     scenes: GameScenesCollection;
     socket: GameSocket;
+    modules: { get(id: string): { active: boolean } | undefined };
   }
 
   var game: Game;
@@ -263,6 +264,7 @@ declare global {
     namespace utils {
       function escapeHTML(value: string): string;
       function randomID(length?: number): string;
+      function getRoute(path: string): string;
     }
   }
 }

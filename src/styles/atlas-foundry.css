@@ -1400,3 +1400,17 @@ body.atlas-foundry-hud-off .atlas-foundry-hud-right {
 .atlas-foundry-notification-popup-invitation .atlas-foundry-notification-popup-buttons {
   flex-wrap: wrap;
 }
+
+.atlas-foundry-module-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
+.atlas-foundry-module-icon-mask {
+  background-color: currentColor;
+  -webkit-mask: var(--atlas-module-icon-url) center / contain no-repeat;
+  mask: var(--atlas-module-icon-url) center / contain no-repeat;
+}
