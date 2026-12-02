@@ -239,6 +239,33 @@ export const AtlasQuestsResponseSchema = z.object({
 export type AtlasQuestsResponse = z.infer<typeof AtlasQuestsResponseSchema>;
 
 /**
+ * Per-campaign module settings as `GET /foundry/me` is expected to send them
+ * (all fields optional: an older backend sends none). `label` and `icon` are
+ * the already resolved effective values. `type` stays a plain string so a new
+ * Atlas module type never invalidates the whole response.
+ */
+export const AtlasModuleSettingSchema = z.object({
+  type: z.string(),
+  label: z.object({ de: z.string(), en: z.string() }),
+  icon: z.string().optional(),
+});
+export type AtlasModuleSetting = z.infer<typeof AtlasModuleSettingSchema>;
+
+export const AtlasCustomModuleSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  icon: z.string().optional(),
+});
+export type AtlasCustomModule = z.infer<typeof AtlasCustomModuleSchema>;
+
+export const AtlasModuleSettingsSchema = z.object({
+  enabledModuleTypes: z.array(z.string()).optional(),
+  modules: z.array(AtlasModuleSettingSchema).optional(),
+  customModules: z.array(AtlasCustomModuleSchema).optional(),
+});
+export type AtlasModuleSettings = z.infer<typeof AtlasModuleSettingsSchema>;
+
+/**
  * Mirrors `messages/messages.service.ts`'s `MessageDto` (read from source,
  * not guessed — P8 plan). `senderName` is deliberately absent: the Messages
  * API never returns it (only `senderId`), and P8 doesn't add a users-lookup

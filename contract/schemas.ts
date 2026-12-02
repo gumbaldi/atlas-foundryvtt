@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AtlasCustomModuleSchema, AtlasModuleSettingSchema } from '../src/atlas-types';
 
 /**
  * Re-exports the zod schemas defined in `src/atlas-types.ts` — that file is
@@ -21,6 +22,7 @@ export {
   AtlasQuestSchema,
   AtlasQuestRefSchema,
   AtlasQuestsResponseSchema,
+  AtlasModuleSettingsSchema,
   AtlasMessageSchema,
   AtlasUnreadCountSchema,
 } from '../src/atlas-types';
@@ -41,6 +43,9 @@ export const FoundryMeSchema = z.object({
   campaignName: z.string().optional(),
   campaignSlug: z.string().nullable(),
   role: z.string(),
+  enabledModuleTypes: z.array(z.string()).optional(),
+  modules: z.array(AtlasModuleSettingSchema).optional(),
+  customModules: z.array(AtlasCustomModuleSchema).optional(),
 });
 
 export const DeviceFlowStartSchema = z.object({

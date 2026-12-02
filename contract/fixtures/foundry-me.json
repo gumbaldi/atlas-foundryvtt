@@ -4,5 +4,11 @@
   "campaignId": "6af153b44755e79bfcd90d83",
   "campaignName": "Contract Test 1794200500114",
   "campaignSlug": null,
-  "role": "owner"
+  "role": "owner",
+  "enabledModuleTypes": ["characters", "quests", "custom"],
+  "modules": [
+    { "type": "characters", "label": { "de": "Charaktere", "en": "Characters" }, "icon": "Swords" },
+    { "type": "quests", "label": { "de": "Aufträge", "en": "Quests" }, "icon": "game-icons:scroll-unfurled:ab12cd34" }
+  ],
+  "customModules": [{ "id": "6af153b44755e79bfcd90d99", "label": "Contract Bestiary", "icon": "Bug" }]
 }
