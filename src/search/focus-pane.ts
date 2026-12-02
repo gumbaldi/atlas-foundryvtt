@@ -1,7 +1,7 @@
 import { formatDocumentTitle } from '../render/document-title';
 import { t } from '../i18n';
 import { log } from '../log';
-import { MODULE_TYPE_ICONS } from '../constants';
+import { moduleIconHtml, moduleName } from '../modules/module-display';
 import { getDocument } from '../api/documents';
 import { apiErrorMessageKey, AtlasForbiddenError, AtlasNotFoundError } from '../api/errors';
 import { renderEntryHtml } from '../render/entry-renderer';
@@ -12,9 +12,6 @@ import { openInAtlas } from '../links/open-in-atlas';
 import { authManager } from '../auth/auth-manager';
 import { getBaseUrl } from '../settings';
 import type { AtlasDocumentDetail, AtlasSearchResult } from '../atlas-types';
-
-/** 'custom' isn't in MODULE_TYPE_ICONS (see @atlas/shared's fixed ModuleType) — a generic fallback icon. */
-const CUSTOM_MODULE_ICON = 'fa-solid fa-puzzle-piece';
 
 export interface FocusPaneOptions {
   /** Pick mode: shows the primary "Use as target" button instead of "Link…". */
@@ -66,9 +63,8 @@ export function renderFocusPane(container: HTMLElement, selection: AtlasSearchRe
 
     const updatedAt = new Intl.DateTimeFormat(game.i18n.lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(doc.updatedAt));
     const isPublic = doc.readAccess?.includes('all') ?? true;
-    const icon = doc.moduleType === 'custom' ? CUSTOM_MODULE_ICON : MODULE_TYPE_ICONS[doc.moduleType];
-    const typeLabel =
-      doc.moduleType === 'custom' ? (doc.customModuleLabel ?? t('ATLASFOUNDRY.Search.CustomModule')) : t(`ATLASFOUNDRY.ModuleTypes.${doc.moduleType}`);
+    const iconHtml = moduleIconHtml(doc.moduleType, doc.customModuleId);
+    const typeLabel = moduleName(doc.moduleType, { customModuleId: doc.customModuleId, customLabel: doc.customModuleLabel });
 
     const title = formatDocumentTitle(doc.moduleType, doc.name, selection.sessionNumber ?? doc.sessionNumber);
     const deadline = describeDeadline(doc);
@@ -94,7 +90,7 @@ export function renderFocusPane(container: HTMLElement, selection: AtlasSearchRe
         <div class="atlas-foundry-focus-heading">
           <h2>${esc(title)}</h2>
           <div class="atlas-foundry-focus-badges">
-            <span class="atlas-foundry-badge"><i class="${icon}"></i> ${esc(typeLabel)}</span>
+            <span class="atlas-foundry-badge">${iconHtml} ${esc(typeLabel)}</span>
             ${!isPublic ? `<span class="atlas-foundry-badge atlas-foundry-badge-restricted">${esc(t('ATLASFOUNDRY.Viewer.RestrictedBadge'))}</span>` : ''}
             ${doc.tags.map((tag) => `<span class="atlas-foundry-tag">${esc(tag)}</span>`).join('')}
           </div>
