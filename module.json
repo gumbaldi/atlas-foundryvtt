@@ -17,6 +17,15 @@
     "minimum": "14",
     "verified": "14"
   },
+  "relationships": {
+    "recommends": [
+      {
+        "id": "game-icons-net",
+        "type": "module",
+        "manifest": "https://raw.githubusercontent.com/datdamnzotz/icons/master/module.json"
+      }
+    ]
+  },
   "esmodules": [
     "scripts/main.js"
   ],
