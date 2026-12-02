@@ -3,7 +3,33 @@
   branch: cfq/007-2026-12-01-campaign-module-names-and-icons
   base: cfq/006-2026-11-22-hud-deadlines-and-live-notifications
   started: 2026-12-02
-  status: in-progress
+  status: done
+  finished: 2026-12-02
+  phases:
+    - phase: "01-module-settings-core"
+      status: "green"
+      summary: "Pure module-settings rules (names, icons, active modules) with 28 tests, zod response schemas, extended FoundryMeSchema and fixture"
+    - phase: "02-module-settings-store"
+      status: "green"
+      summary: "Module settings store (apply/clear/refresh-if-stale/register), FoundryMe fields, session-reset clear, init registration, with specs"
+    - phase: "03-module-icon-renderer"
+      status: "green"
+      summary: "Bundled Lucide icon table (108 names), moduleIconHtml/moduleIconElement renderer with game-icons mask and fallbacks, shim additions and shared icon CSS"
+    - phase: "04-search-surfaces"
+      status: "green"
+      summary: "Shared glue module-display.ts; search filter (active types only, live rebuild on moduleSettingsChanged), result cards, HUD hits and preview badge use campaign names and icons"
+    - phase: "05-link-surfaces"
+      status: "green"
+      summary: "Link manager, links popover and scene bar chips now use moduleName/moduleIconHtml/moduleIconElement from module-display; scene bar re-renders on atlas-foundry.moduleSettingsChanged; local CUSTOM_MODULE_ICON, iconFor and MODULE_TYPE_ICONS imports removed from the three files"
+    - phase: "06-hud-quest-deadline-surfaces"
+      status: "green"
+      summary: "Quest panel, deadline section/docs manager and HUD pill use moduleName/moduleIconElement/moduleIconHtml, refresh stale module settings on load and re-render on moduleSettingsChanged; moduleLabel removed from the quest tracker"
+    - phase: "07-diary-tile-and-legacy-cleanup"
+      status: "green"
+      summary: "Diary invitation tile uses moduleIconHtml('session-logs'); removed MODULE_TYPE_ICONS, TypeStyle.icon/CUSTOM_STYLE.icon and the unused Deadlines.Heading language keys; marked quests moduleLabel deprecated"
+    - phase: "08-release-docs-and-recommends"
+      status: "green"
+      summary: "Added game-icons-net as recommended relationship in module.json, bumped version to 0.6.0, added smoke-test steps 50-55, a modules/ layer entry in CLAUDE.md and a README feature entry"
 - batchNumber: 6
   batch: 006-2026-11-22-hud-deadlines-and-live-notifications
   branch: cfq/006-2026-11-22-hud-deadlines-and-live-notifications
