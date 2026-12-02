@@ -9,6 +9,8 @@ import { fetchQuests, refreshQuests } from './quests-api';
 import { countTrackedQuests, selectTrackedQuests } from './quest-selection';
 import type { AtlasQuest, DocumentChange } from '../atlas-types';
 import { debounce } from '../socket/debounce';
+import { moduleName } from '../modules/module-display';
+import { refreshModuleSettingsIfStale } from '../modules/module-settings-store';
 
 export { selectTrackedQuests };
 
@@ -18,7 +20,6 @@ const POLL_INTERVAL_MS = 5 * 60 * 1000;
 const RELOAD_DEBOUNCE_MS = 1000;
 
 let quests: AtlasQuest[] = [];
-let moduleLabel: { de: string; en: string } | undefined;
 let loaded = false;
 // Re-entrancy guard: auth, socket, poll and toggle can all trigger a load in a
 // burst — only the most recent one may write the result.
@@ -73,15 +74,14 @@ function openQuestList(): void {
   if (campaignId) window.open(atlasQuestsUrl(campaignId), '_blank');
 }
 
-/** The module's name as the campaign set it, in the Foundry language (the shared default name when the backend sends none); opens the quest overview in Atlas. */
+/** The module's name as the campaign set it, in the Foundry language (the built-in name when none is set); opens the quest overview in Atlas. */
 function buildTitle(): HTMLElement {
   const title = document.createElement('button');
   title.type = 'button';
   title.className = 'atlas-foundry-hud-heading atlas-foundry-hud-heading-link';
   title.title = t('ATLASFOUNDRY.Quests.AllInAtlas');
-  const lang = game.i18n.lang === 'de' ? 'de' : 'en';
   const label = document.createElement('span');
-  label.textContent = moduleLabel?.[lang] ?? t('ATLASFOUNDRY.ModuleTypes.quests');
+  label.textContent = moduleName('quests');
   const icon = document.createElement('i');
   icon.className = 'fa-solid fa-arrow-up-right-from-square';
   title.append(label, icon);
@@ -133,7 +133,6 @@ function clearTracker(): void {
   reloadSoon.cancel();
   loadToken++;
   quests = [];
-  moduleLabel = undefined;
   loaded = false;
   stopPolling();
   removeTracker();
@@ -145,12 +144,12 @@ async function load(bypassCache: boolean): Promise<void> {
     clearTracker();
     return;
   }
+  void refreshModuleSettingsIfStale();
   const token = ++loadToken;
   try {
     const response = bypassCache ? await refreshQuests({ status: 'open' }) : await fetchQuests({ status: 'open' });
     if (token !== loadToken) return; // superseded or cleared while loading
     quests = response.quests;
-    moduleLabel = response.moduleLabel;
     loaded = true;
   } catch {
     // Keep what is shown; the next trigger (socket event, poll) tries again.
@@ -176,6 +175,7 @@ export function registerQuestTracker(): void {
     else clearTracker();
   });
   Hooks.on('atlas-foundry.sessionReset', clearTracker);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', renderQuestTracker);
   Hooks.on('atlas-foundry.documentChanged', (change: DocumentChange) => {
     if (change.moduleType === 'quests') reloadSoon.call();
   });

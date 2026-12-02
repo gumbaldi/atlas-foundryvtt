@@ -5,6 +5,8 @@ import { reportHudSection } from '../hud-panels';
 import { openInAtlas } from '../links/open-in-atlas';
 import { safeImageUrl } from '../render/image-url';
 import { getTypeStyle } from '../search/type-style';
+import { moduleIconElement, moduleName } from '../modules/module-display';
+import { refreshModuleSettingsIfStale } from '../modules/module-settings-store';
 import { getBaseUrl, getDeadlineDocuments, getShowHud, getShowHudPanels } from '../settings';
 import type { ModuleType } from '../constants';
 import { fetchDeadlineOverview, refreshDeadlineOverview } from './deadlines-api';
@@ -49,14 +51,12 @@ function syncPolling(): void {
 }
 
 /** A tile in the type colour; the title image covers it once loaded and is dropped when it fails. */
-function buildThumb(moduleType: string, imageUrl: string | undefined): HTMLElement {
+function buildThumb(moduleType: string, imageUrl: string | undefined, customModuleId?: string): HTMLElement {
   const thumb = document.createElement('span');
   thumb.className = 'atlas-foundry-deadline-thumb';
   const style = getTypeStyle(moduleType as ModuleType | 'custom');
   thumb.style.setProperty('--atlas-type-color', style.color);
-  const icon = document.createElement('i');
-  icon.className = style.icon;
-  thumb.appendChild(icon);
+  thumb.appendChild(moduleIconElement(moduleType, customModuleId));
 
   const src = safeImageUrl(imageUrl, getBaseUrl());
   if (src) {
@@ -81,7 +81,7 @@ function buildDocumentButton(group: DeadlineGroup): HTMLElement {
   const title = document.createElement('span');
   title.className = 'atlas-foundry-deadline-doc-title';
   title.textContent = doc.title;
-  button.append(buildThumb(doc.moduleType, doc.imageUrl), title);
+  button.append(buildThumb(doc.moduleType, doc.imageUrl, doc.customModuleId), title);
 
   button.addEventListener('click', () => void openInAtlas({ moduleType: doc.moduleType, documentId: doc.id, customModuleId: doc.customModuleId, tab: 'deadlines' }));
   return button;
@@ -112,11 +112,9 @@ function buildRow(row: DeadlineRow): HTMLElement {
 function buildHeading(): HTMLElement {
   const heading = document.createElement('div');
   heading.className = 'atlas-foundry-hud-heading';
-  const icon = document.createElement('i');
-  icon.className = 'fa-solid fa-hourglass-half';
   const label = document.createElement('span');
-  label.textContent = t('ATLASFOUNDRY.Deadlines.Heading');
-  heading.append(icon, label);
+  label.textContent = moduleName('deadlines');
+  heading.append(moduleIconElement('deadlines'), label);
   if (game.user.isGM) {
     const edit = document.createElement('button');
     edit.type = 'button';
@@ -180,6 +178,7 @@ async function load(bypassCache: boolean): Promise<void> {
     clearSection();
     return;
   }
+  void refreshModuleSettingsIfStale();
   const token = ++loadToken;
   try {
     const refs = getDeadlineDocuments();
@@ -211,6 +210,7 @@ export function registerDeadlineSection(): void {
     else clearSection();
   });
   Hooks.on('atlas-foundry.sessionReset', clearSection);
+  Hooks.on('atlas-foundry.moduleSettingsChanged', renderDeadlineSection);
   Hooks.on('atlas-foundry.deadlineDocumentsChanged', () => void load(true));
   Hooks.on('atlas-foundry.documentChanged', (change: DocumentChange) => {
     if (isDeadlineRelevantChange(change, getDeadlineDocuments())) reloadSoon.call();

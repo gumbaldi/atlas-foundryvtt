@@ -10,6 +10,13 @@ vi.mock('./settings', () => ({
 vi.mock('./auth/auth-manager', () => ({ authManager: { isLinked: () => state.linked } }));
 vi.mock('./controls', () => ({ ensureAtlasGroup: vi.fn() }));
 vi.mock('./i18n', () => ({ t: (key: string, data?: { count?: number }) => `${key}${data?.count !== undefined ? `:${data.count}` : ''}` }));
+vi.mock('./modules/module-display', () => ({
+  moduleIconElement: (type: string) => {
+    const el = new FakeEl();
+    el.className = `module-icon-${type}`;
+    return el;
+  },
+}));
 
 class FakeEl {
   id = '';
@@ -77,7 +84,7 @@ describe('HUD toggle', () => {
     expect(toggle.children[0]?.className).toBe('fa-solid fa-chevron-down');
     const parts = toggle.children.slice(1).map((part) => ({ icon: part.children[0]?.className, count: part.children[1]?.textContent }));
     expect(parts).toEqual([
-      { icon: 'fa-solid fa-scroll', count: '2' },
+      { icon: 'module-icon-quests', count: '2' },
       { icon: 'fa-solid fa-link', count: '3' },
     ]);
 
@@ -92,12 +99,12 @@ describe('HUD toggle', () => {
     reportHudSection('quests', 2);
     const toggle = hud.children.find((c) => c.id === HUD_TOGGLE_ID)!;
     expect(toggle.children.slice(1).map((part) => ({ icon: part.children[0]?.className, count: part.children[1]?.textContent }))).toEqual([
-      { icon: 'fa-solid fa-scroll', count: '2' },
-      { icon: 'fa-solid fa-hourglass-half', count: '3' },
+      { icon: 'module-icon-quests', count: '2' },
+      { icon: 'module-icon-deadlines', count: '3' },
     ]);
 
     reportHudSection('deadlines', 0);
-    expect(toggle.children.slice(1).map((part) => part.children[0]?.className)).toEqual(['fa-solid fa-scroll']);
+    expect(toggle.children.slice(1).map((part) => part.children[0]?.className)).toEqual(['module-icon-quests']);
   });
 
   it('is removed once no panel has entries any more, or when signed out', async () => {
