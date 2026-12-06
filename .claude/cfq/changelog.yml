@@ -1,3 +1,9 @@
+- batchNumber: 8
+  batch: 008-2026-12-06-handout-window-cleanup-and-dependency-updates
+  branch: cfq/008-2026-12-06-handout-window-cleanup-and-dependency-updates
+  base: cfq/007-2026-12-01-campaign-module-names-and-icons
+  started: 2026-12-06
+  status: in-progress
 - batchNumber: 7
   batch: 007-2026-12-01-campaign-module-names-and-icons
   branch: cfq/007-2026-12-01-campaign-module-names-and-icons
