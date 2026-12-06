@@ -10,7 +10,7 @@ import { getRightHud, removeRightHudIfEmpty } from '../hud-right';
 import { reportHudSection } from '../hud-panels';
 import { getLinks, removeLink, type AtlasLink } from './link-store';
 import { linkVisibility, toRefs } from './link-visibility';
-import { openLink } from './link-actions';
+import { openInAtlas } from './open-in-atlas';
 import { openLinksPopover } from './link-popover';
 import { partitionChips, resolveLinkThumbnails } from './link-thumbnails';
 
@@ -89,7 +89,7 @@ function buildChip(link: AtlasLink, name: string, state: ChipState): BuiltChip {
     return { chip, thumb };
   }
 
-  chip.addEventListener('click', () => openLink(link));
+  chip.addEventListener('click', () => void openInAtlas({ moduleType: link.moduleType, documentId: link.documentId }));
   return { chip, thumb };
 }
 

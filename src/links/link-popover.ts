@@ -2,7 +2,7 @@ import { formatDocumentTitle } from '../render/document-title';
 import { t } from '../i18n';
 import { moduleIconHtml } from '../modules/module-display';
 import { linkVisibility, toRefs } from './link-visibility';
-import { openLink } from './link-actions';
+import { openInAtlas } from './open-in-atlas';
 import type { AtlasLink } from './link-store';
 
 let activePopover: HTMLElement | null = null;
@@ -81,7 +81,7 @@ export async function openLinksPopover(links: AtlasLink[], anchor: HTMLElement):
     if (!link) return;
     button.addEventListener('click', () => {
       closeActivePopover();
-      openLink(link);
+      void openInAtlas({ moduleType: link.moduleType, documentId: link.documentId });
     });
   });
 }

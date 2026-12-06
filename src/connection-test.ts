@@ -10,10 +10,8 @@ export interface ConnectionTestResult {
 }
 
 /**
- * Pings the backend's public health endpoint (`GET /api/v1/health`, see
- * packages/backend/src/health/health.controller.ts — `@Public()`, no auth
- * required). The socket handshake probe mentioned in the plan is deferred:
- * P1 doesn't port any socket code (see main.ts), so there's nothing to probe yet.
+ * Pings the backend's public health endpoint (`GET /api/v1/health`, no auth required).
+ * It checks HTTP reachability only; the socket connection is not probed here.
  */
 export async function testConnection(baseUrl: string): Promise<ConnectionTestResult> {
   const normalized = normalizeBaseUrl(baseUrl);
