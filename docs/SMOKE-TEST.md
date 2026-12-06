@@ -225,8 +225,7 @@ D8. Security: a player never sees a deadline whose document they cannot read in 
     Turning the "Show the notification bell when there are unread notifications" setting off hides the bell entirely; the center stays reachable via the scene controls.
 42. Send three or four notifications in quick succession → at most three windows are open at once, cascaded
     so each stays reachable; further ones open no window but stay in the bell. Notifications that were already unread when you entered the world open no window.
-43. A notification that consists only of an image (a `document-media` notification) shows the picture
-    large in its window.
+43. A notification that consists only of a picture (a document-media notification) opens a larger window you can resize. Its title bar shows the caption the game master gave the picture (or the usual notification title when there is none), and "Open in Atlas" and "Acknowledge" work as in steps 44 and 45. Clicking the picture still opens it full size.
 44. "Acknowledge" in a window marks that notification as read (count drops, window closes); closing the
     window with X leaves it unread and the bell count unchanged.
 45. "Open in Atlas" in a window opens the notification's document in Atlas in a new tab, or the campaign

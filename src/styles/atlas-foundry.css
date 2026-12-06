@@ -1335,7 +1335,7 @@ body.atlas-foundry-hud-off .atlas-foundry-hud-right {
 }
 
 .atlas-foundry-notification-popup-picture,
-.atlas-foundry-notification-popup-image {
+.atlas-foundry-notification-popup-handout-picture {
   display: block;
   width: 100%;
   object-fit: contain;
@@ -1346,8 +1346,8 @@ body.atlas-foundry-hud-off .atlas-foundry-hud-right {
   max-height: 30vh;
 }
 
-.atlas-foundry-notification-popup-image {
-  max-height: 60vh;
+.atlas-foundry-notification-popup-handout-picture {
+  max-height: 70vh;
 }
 
 .atlas-foundry-notification-popup-buttons {

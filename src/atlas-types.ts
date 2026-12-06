@@ -284,6 +284,8 @@ export const AtlasMessageSchema = z.object({
   documentModuleType: ModuleTypeOrCustomSchema.optional(),
   documentName: z.string().optional(),
   documentImageUrl: z.string().optional(),
+  /** Caption the game master gave a shared media item; the handout window's title. */
+  mediaCaption: z.string().optional(),
   customModuleId: z.string().optional(),
   targetCategoryId: z.string().optional(),
   channels: z.array(z.string()),

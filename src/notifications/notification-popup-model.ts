@@ -43,6 +43,26 @@ export function notificationTitle(message: Pick<AtlasMessage, 'subject' | 'docum
   return message.subject || documentTitle || fallback;
 }
 
+/** Title of the handout window: the game master's caption, else the usual notification title. */
+export function handoutTitle(
+  message: Pick<AtlasMessage, 'subject' | 'documentName' | 'documentModuleType' | 'mediaCaption'>,
+  fallback: string,
+): string {
+  return message.mediaCaption?.trim() || notificationTitle(message, fallback);
+}
+
+/** Window width and the height used to centre it vertically, per layout. */
+const POPUP_GEOMETRY: Record<PopupLayout, { width: number; approxHeight: number }> = {
+  text: { width: 420, approxHeight: 320 },
+  // The session-log invitation carries a picture plus text next to it, so it gets more room.
+  invitation: { width: 480, approxHeight: 320 },
+  image: { width: 640, approxHeight: 520 },
+};
+
+export function popupGeometry(layout: PopupLayout): { width: number; approxHeight: number } {
+  return POPUP_GEOMETRY[layout];
+}
+
 /** Plain text only; the HTML `body` is never shown here. */
 export function popupBody(message: Pick<AtlasMessage, 'bodyPlainText'>): string {
   return message.bodyPlainText ?? '';

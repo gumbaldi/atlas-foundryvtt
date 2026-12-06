@@ -7,13 +7,18 @@ import { formatDocumentTitle } from '../render/document-title';
 import { moduleIconHtml } from '../modules/module-display';
 import { formatInWorldDate, formatRealDate, unreadSessionLogMessageIds } from '../diary/invitation-model';
 import { notificationStore } from './notification-store';
-import { KIND_ICONS, cascadeOffset, notificationTitle, popupBody, type PopupInvitation, type PopupLayout } from './notification-popup-model';
+import {
+  KIND_ICONS,
+  cascadeOffset,
+  handoutTitle,
+  notificationTitle,
+  popupBody,
+  popupGeometry,
+  type PopupInvitation,
+  type PopupLayout,
+} from './notification-popup-model';
 import type { AtlasMessage } from '../atlas-types';
 
-const POPUP_WIDTH = 420;
-/** The session-log invitation carries a picture plus text next to it, so it gets more room. */
-const INVITATION_POPUP_WIDTH = 480;
-const POPUP_APPROX_HEIGHT = 320;
 const POPUP_MIN_TOP = 40;
 
 function relativeTime(iso: string): string {
@@ -39,7 +44,7 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
   static DEFAULT_OPTIONS: foundry.applications.api.ApplicationV2Options = {
     classes: ['atlas-foundry', 'atlas-foundry-notification-popup'],
     window: { title: 'ATLASFOUNDRY.Notifications.Title', icon: 'fa-solid fa-bell', resizable: false },
-    position: { width: POPUP_WIDTH },
+    position: { width: popupGeometry('text').width },
   };
 
   private readonly message: AtlasMessage | null;
@@ -49,14 +54,18 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
 
   constructor(message: AtlasMessage | null, layout: PopupLayout, index: number, onClosed: () => void, invitation?: PopupInvitation) {
     const offset = cascadeOffset(index);
-    const width = layout === 'invitation' ? INVITATION_POPUP_WIDTH : POPUP_WIDTH;
+    const { width, approxHeight } = popupGeometry(layout);
     super({
       id: message ? `atlas-notification-popup-${message.id}` : `atlas-diary-invitation-${invitation?.sessionLog.id ?? 'unknown'}`,
-      ...(layout === 'invitation' ? { window: { title: 'ATLASFOUNDRY.Diary.InviteTitle', icon: 'fa-solid fa-book-bookmark', resizable: false } } : {}),
+      ...(layout === 'invitation'
+        ? { window: { title: 'ATLASFOUNDRY.Diary.InviteTitle', icon: 'fa-solid fa-book-bookmark', resizable: false } }
+        : layout === 'image' && message
+          ? { window: { title: handoutTitle(message, t('ATLASFOUNDRY.Notifications.NoSubject')), icon: 'fa-solid fa-image', resizable: true } }
+          : {}),
       position: {
         width,
         left: Math.max(0, Math.round((window.innerWidth - width) / 2) + offset),
-        top: Math.max(POPUP_MIN_TOP, Math.round((window.innerHeight - POPUP_APPROX_HEIGHT) / 2) + offset),
+        top: Math.max(POPUP_MIN_TOP, Math.round((window.innerHeight - approxHeight) / 2) + offset),
       },
     });
     this.message = message;
@@ -71,7 +80,7 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
     const esc = foundry.utils.escapeHTML;
     const message = this.message;
     if (!message) return document.createElement('section');
-    const title = notificationTitle(message, t('ATLASFOUNDRY.Notifications.NoSubject'));
+    const title = this.titleText();
     const body = popupBody(message);
     const imageSrc = safeImageUrl(message.documentImageUrl, getBaseUrl());
     const target = notificationAtlasTarget(message);
@@ -88,8 +97,7 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
 
     if (this.layout === 'image' && imageSrc) {
       root.innerHTML = `
-        <img class="atlas-foundry-notification-popup-image" data-action="zoom" alt="">
-        <p class="atlas-foundry-notification-popup-title"><strong>${esc(title)}</strong></p>
+        <img class="atlas-foundry-notification-popup-handout-picture" data-action="zoom" alt="">
         ${buttons}`;
       const img = root.querySelector<HTMLImageElement>('[data-action="zoom"]')!;
       img.src = imageSrc;
@@ -113,6 +121,14 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
     }
 
     return root;
+  }
+
+  /** Headline used for the picture's alt text and the zoom lightbox title. */
+  private titleText(): string {
+    if (this.invitation) return formatDocumentTitle('session-logs', this.invitation.sessionLog.name, this.invitation.sessionLog.sessionNumber);
+    if (!this.message) return '';
+    const fallback = t('ATLASFOUNDRY.Notifications.NoSubject');
+    return this.layout === 'image' ? handoutTitle(this.message, fallback) : notificationTitle(this.message, fallback);
   }
 
   private renderInvitation(invitation: PopupInvitation): HTMLElement {
@@ -150,11 +166,7 @@ export class NotificationPopupApp extends foundry.applications.api.ApplicationV2
   protected async _replaceHTML(result: HTMLElement, content: HTMLElement): Promise<void> {
     content.replaceChildren(result);
 
-    const title = this.invitation
-      ? formatDocumentTitle('session-logs', this.invitation.sessionLog.name, this.invitation.sessionLog.sessionNumber)
-      : this.message
-        ? notificationTitle(this.message, t('ATLASFOUNDRY.Notifications.NoSubject'))
-        : '';
+    const title = this.titleText();
     content.querySelector<HTMLElement>('[data-action="zoom"]')?.addEventListener('click', (event) => {
       openImageLightbox((event.currentTarget as HTMLImageElement).src, title);
     });

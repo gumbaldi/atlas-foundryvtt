@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_ICONS, POPUP_MAX_OPEN, canOpenAnother, cascadeOffset, notificationTitle, popupBody, popupLayout } from './notification-popup-model';
-import type { AtlasMessage } from '../atlas-types';
+import { KIND_ICONS, POPUP_MAX_OPEN, canOpenAnother, cascadeOffset, handoutTitle, notificationTitle, popupBody, popupGeometry, popupLayout } from './notification-popup-model';
+import { AtlasMessageSchema, type AtlasMessage } from '../atlas-types';
 
 function msg(overrides: Partial<AtlasMessage> = {}): AtlasMessage {
   return {
@@ -97,5 +97,51 @@ describe('canOpenAnother / cascadeOffset', () => {
 describe('KIND_ICONS', () => {
   it('has an icon for every kind', () => {
     expect(KIND_ICONS['document-media']).toBe('fa-solid fa-photo-film');
+  });
+});
+
+describe('handoutTitle', () => {
+  it('prefers the caption', () => {
+    expect(handoutTitle(msg({ subject: 'Media shared', mediaCaption: 'Dragon map' }), 'Notification')).toBe('Dragon map');
+  });
+
+  it('trims the caption', () => {
+    expect(handoutTitle(msg({ subject: 'Media shared', mediaCaption: '  Dragon map  ' }), 'Notification')).toBe('Dragon map');
+  });
+
+  it('falls back to the notification title for a blank caption', () => {
+    expect(handoutTitle(msg({ subject: 'Media shared', mediaCaption: '   ' }), 'Notification')).toBe('Media shared');
+  });
+
+  it('falls back to the given text without caption, subject and document name', () => {
+    expect(handoutTitle(msg(), 'Notification')).toBe('Notification');
+  });
+});
+
+describe('popupGeometry', () => {
+  it('gives the text layout its compact size', () => {
+    expect(popupGeometry('text')).toEqual({ width: 420, approxHeight: 320 });
+  });
+
+  it('gives the invitation layout more width', () => {
+    expect(popupGeometry('invitation')).toEqual({ width: 480, approxHeight: 320 });
+  });
+
+  it('gives the image layout the large handout size', () => {
+    expect(popupGeometry('image')).toEqual({ width: 640, approxHeight: 520 });
+  });
+});
+
+describe('AtlasMessageSchema mediaCaption', () => {
+  it('accepts a string', () => {
+    expect(AtlasMessageSchema.shape.mediaCaption.safeParse('Map').success).toBe(true);
+  });
+
+  it('accepts an absent caption', () => {
+    expect(AtlasMessageSchema.shape.mediaCaption.safeParse(undefined).success).toBe(true);
+  });
+
+  it('rejects a non-string caption', () => {
+    expect(AtlasMessageSchema.shape.mediaCaption.safeParse(5).success).toBe(false);
   });
 });
