@@ -3,7 +3,18 @@
   branch: cfq/008-2026-12-06-handout-window-cleanup-and-dependency-updates
   base: cfq/007-2026-12-01-campaign-module-names-and-icons
   started: 2026-12-06
-  status: in-progress
+  status: done
+  finished: 2026-12-07
+  phases:
+    - phase: "01-handout-window"
+      status: "green"
+      summary: "Picture popup layout became a 640px resizable handout window titled with the optional mediaCaption (handoutTitle, popupGeometry, schema field, own picture CSS class, smoke-test step 43)"
+    - phase: "02-remove-open-link-and-stale-comment"
+      status: "green"
+      summary: "Replaced the openLink wrapper in scene-links-bar.ts and link-popover.ts with direct openInAtlas calls, deleted link-actions.ts, and corrected the testConnection docblock."
+    - phase: "03-dependency-updates-and-release"
+      status: "green"
+      summary: "Ran npm audit fix, raised socket.io-client to ^4.8.4, bumped version to 0.7.0 and added the 0.7.0 changelog section"
 - batchNumber: 7
   batch: 007-2026-12-01-campaign-module-names-and-icons
   branch: cfq/007-2026-12-01-campaign-module-names-and-icons
