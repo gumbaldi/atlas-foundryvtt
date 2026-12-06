@@ -10,6 +10,14 @@ before `compatibility.verified` in `module.json` is raised — see
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-07
+
+### Changed
+- A notification that consists only of a picture (the game master sends a media item) now opens as a larger window you can resize, instead of the small popup. Its title is the caption the game master gave the picture, or the usual notification title when there is none. "Open in Atlas" and "Acknowledge" work as before, and the window follows the popup rules (quiet mode, at most three windows).
+
+### Security
+- Updated the development tooling (`npm audit fix`): `cross-spawn` and `minimatch` no longer have known advisories, and `socket.io-client` is raised to 4.8.4. `npm audit` still lists `ws` through `socket.io-client`; `ws` is a Node-only library and is not part of the browser bundle.
+
 ## [0.5.0] — 2026-11-26
 
 ### Added
