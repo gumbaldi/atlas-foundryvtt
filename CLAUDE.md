@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Überblick
 
-Foundry VTT **v14** module (`atlas-foundry`) that gives read-only access to Atlas campaign documents (search, viewer, context links, quest panel, notifications) inside Foundry. TypeScript + Vite, bundled as a single ES module (`dist/scripts/main.js`). The only runtime dependency is `socket.io-client`. This repo was split out of the Atlas monorepo and never imports from `@atlas/shared` or other workspace packages. The Atlas backend and `scripts/test-api.sh` live in the Atlas repository.
+Foundry VTT **v14** module (`atlas-foundry`) that gives read-only access to Atlas campaign documents (search, viewer, context links, quest panel, notifications) inside Foundry. TypeScript + Vite, bundled as a single ES module (`dist/scripts/main.js`). The runtime dependencies are `socket.io-client` and `lucide` (icons bundled into the module). This repo was split out of the Atlas monorepo and never imports from `@atlas/shared` or other workspace packages. The Atlas backend and `scripts/test-api.sh` live in the Atlas repository.
 
 ## Commands
 

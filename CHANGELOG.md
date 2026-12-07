@@ -10,6 +10,12 @@ before `compatibility.verified` in `module.json` is raised — see
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-08
+
+### Changed
+
+- No change to the module itself. The project notes now list both runtime dependencies.
+
 ## [0.7.0] — 2026-12-07
 
 ### Changed
