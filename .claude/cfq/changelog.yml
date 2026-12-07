@@ -3,7 +3,12 @@
   branch: cfq/009-2026-12-08-runtime-dependency-note
   base: cfq/008-2026-12-06-handout-window-cleanup-and-dependency-updates
   started: 2026-12-08
-  status: in-progress
+  status: done
+  finished: 2026-12-08
+  phases:
+    - phase: "01-correct-runtime-dependency-note"
+      status: "green"
+      summary: "Corrected the runtime dependency sentence in CLAUDE.md, bumped the version to 0.7.1 in package.json and package-lock.json, and added a 0.7.1 changelog section."
 - batchNumber: 8
   batch: 008-2026-12-06-handout-window-cleanup-and-dependency-updates
   branch: cfq/008-2026-12-06-handout-window-cleanup-and-dependency-updates
